@@ -2143,6 +2143,8 @@ $(function(){
   });
 
   $('#resetClockButton').on('click', function(){
+    // Commit the elapsed part of the current focus before clearing its timer.
+    const focusedBeforeReset = effectiveFocusSeconds();
     stopTick();
     targetEndTime=null;
     startSeconds=null;
@@ -2156,6 +2158,7 @@ $(function(){
     $('#playPauseButton').attr('class','fa fa-play fa-stack-1x');
 
     currentMode='task';
+    totalFocusSeconds=focusedBeforeReset;
     taskInitialSeconds=null;
     taskCountedSeconds=0;
 
