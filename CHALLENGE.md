@@ -4,9 +4,9 @@ L’onglet est réservé aux comptes existants `ab` et `moaad`. La première
 validation démarre une période commune de 30 jours. Les jours sont calculés
 côté serveur en UTC. Une validation est définitive et unique par compte et jour.
 
-Le mode test est entièrement local : choisir un jour entre 1 et 30, puis
-« Jouer l’animation ». Il n’appelle pas l’API et ne modifie ni les dates du défi,
-ni les validations. « Quitter le test » restaure les données réelles.
+Le bouton « Valider ma lecture du jour » est réservé au compte connecté.
+Les cases validées reprennent exactement le vert `#22C55E` de l’anneau du
+Pomodoro, avec une coche blanche. L’application ne possède pas de mode test.
 
 Chaque carte possède une plante centrée sous les actions. Elle évolue à chaque
 jour réellement validé : graine, germination, pousse, arbuste puis arbre.
@@ -56,7 +56,7 @@ Voir [la documentation Supabase sur RLS](https://supabase.com/docs/guides/databa
 Exécuter `node --test tests/challenge.test.cjs` et `node --check challenge.js`.
 Les tests couvrent les restrictions de comptes, les deux heatmaps, le streak,
 l’unicité de validation dans l’interface, la réception d’un rafraîchissement
-et les simulations des jours 1 et 30 sans appels réseau.
+et l’évolution de la plante au premier et au trentième jour validé.
 
 Des vérifications transactionnelles en base ont également contrôlé les droits,
 le refus d’un mauvais mot de passe, le démarrage commun, l’unicité quotidienne,

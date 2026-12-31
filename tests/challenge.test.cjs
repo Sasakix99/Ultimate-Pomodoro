@@ -50,6 +50,7 @@ function harness(username = 'ab', overrides = {}) {
     async rpc(name, args) {
       calls.push({ name, ...args });
       if (args.p_validate) {
+        server.starts_on ||= server.today;
         const participant = server.participants.find(p => p.username === args.p_username);
         server.new_validation = !participant.days.includes(server.today);
         if (server.new_validation) participant.days.push(server.today);
@@ -99,23 +100,26 @@ test('validation only writes for the signed-in user and cannot be repeated', asy
   assert.equal(h.server.participants[1].days.length, 1);
 });
 
-test('test mode simulates days 1 and 30 without calling the backend', async () => {
-  const h = harness(); await h.settle();
-  await h.byId('btnChallengeTest').click();
-  const callsBefore = h.calls.length;
+test('plant grows on the first and thirtieth validation and no test controls are exposed', async () => {
   for (const day of [1, 30]) {
-    const input = h.byId('challengeTestDay'); input.value = String(day); input.events.change();
+    const today = '2027-01-29';
+    const start = new Date(today + 'T00:00:00Z'); start.setUTCDate(start.getUTCDate() - day + 1);
+    const days = Array.from({ length: day - 1 }, (_, i) => {
+      const date = new Date(start); date.setUTCDate(date.getUTCDate() + i); return date.toISOString().slice(0, 10);
+    });
+    const h = harness('ab', { starts_on: day === 1 ? null : start.toISOString().slice(0, 10), today,
+      participants: [{ username: 'ab', days }, { username: 'moaad', days: [] }] });
+    await h.settle();
+    const before = h.root.querySelector('.challenge-card-mine').querySelector('.challenge-plant-visual').innerHTML;
     await h.byId('btnValidateReading').click();
     const card = h.root.querySelector('.challenge-card-mine');
     assert.equal(card.querySelectorAll('.challenge-cell.done').length, day);
     assert.equal(card.querySelector('.challenge-streak').textContent, `Streak : ${day} jour${day > 1 ? 's' : ''}`);
     assert.match(card.querySelector('.challenge-plant-visual').innerHTML, /challenge-plant-svg/);
-    assert.equal(h.byId('btnValidateReading').disabled, false);
+    assert.notEqual(card.querySelector('.challenge-plant-visual').innerHTML, before);
+    assert.equal(h.byId('btnValidateReading').disabled, true);
+    assert.equal(h.byId('btnChallengeTest'), undefined);
   }
-  assert.equal(h.calls.length, callsBefore);
-  assert.equal(h.server.participants[0].days.length, 6);
-  await h.byId('btnChallengeTest').click(); await h.settle();
-  assert.equal(h.root.querySelector('.challenge-card-mine').querySelectorAll('.challenge-cell.done').length, 6);
 });
 
 test('peer refresh and account switches do not expose a second validation button', async () => {

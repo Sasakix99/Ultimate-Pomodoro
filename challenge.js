@@ -3,7 +3,6 @@ window.ReadingChallenge = (() => {
   const USERS = ['ab', 'moaad'];
   let client, user, code, channel, interval, state;
   let generation = 0, active = false, loading = false, saving = false;
-  let testMode = false, testDay = 8, testState = null;
   const el = id => document.getElementById(id);
   const fireMarkup = () => `<svg class="challenge-fire-svg" viewBox="0 0 64 96" aria-hidden="true">
     <path class="fire-halo" fill="#ff500c" d="M32 94C2 91 0 66 13 48c-1 16 6 13 7 3C18 31 42 21 35 1c27 23 14 42 16 48 7-5 5-11 5-11 19 29 8 55-24 56Z"/>
@@ -91,12 +90,11 @@ window.ReadingChallenge = (() => {
 
   function render() {
     if (!state || !allowed() || !active) return;
-    const view = testMode ? testState : state;
+    const view = state;
     const start = view.starts_on || view.today;
     const end = dateAt(start, 29);
     const finished = view.today > end;
-    el('challengePeriod').textContent = testMode
-      ? `MODE TEST · Jour ${testDay}/30 · Simulation locale, aucune donnée enregistrée.` : state.starts_on
+    el('challengePeriod').textContent = state.starts_on
       ? `${formatDate(start)} – ${formatDate(end)} · 30 jours · UTC`
       : '30 jours ensemble · Le premier « Valider » lance le défi pour vous deux.';
     const cards = el('challengeCards');
@@ -124,7 +122,10 @@ window.ReadingChallenge = (() => {
         const cell = document.createElement('span');
         cell.className = `challenge-cell ${kind}` +
           (day === view.today ? ' current-day' : '');
-        cell.textContent = kind === 'done' ? '✓' : (kind === 'missed' ? '×' : String(i + 1));
+        const mark = document.createElement('span');
+        mark.className = 'challenge-cell-mark';
+        mark.textContent = kind === 'done' ? '✓' : (kind === 'missed' ? '×' : String(i + 1));
+        cell.append(mark);
         cell.title = `Jour ${i + 1} · ${formatDate(day)} · ${label}`;
         cell.setAttribute('role', 'listitem');
         cell.setAttribute('aria-label', cell.title);
@@ -158,38 +159,11 @@ window.ReadingChallenge = (() => {
         button.type = 'button';
         button.className = 'challenge-validate';
         button.id = 'btnValidateReading';
-        button.disabled = saving || (!testMode && (done.has(state.today) || finished || !participant));
-        button.textContent = saving ? (testMode ? 'Animation…' : 'Enregistrement…') : testMode
-          ? '▶ Jouer l’animation' : done.has(state.today)
+        button.disabled = saving || done.has(state.today) || finished || !participant;
+        button.textContent = saving ? 'Enregistrement…' : done.has(state.today)
           ? '✓ Lecture validée aujourd’hui' : finished ? 'Challenge terminé' : 'Valider ma lecture du jour';
-        button.addEventListener('click', () => testMode ? simulate() : validate());
-        const actions = document.createElement('div');
-        actions.className = 'challenge-actions';
-        const toggle = document.createElement('button');
-        toggle.type = 'button';
-        toggle.id = 'btnChallengeTest';
-        toggle.className = 'challenge-test-toggle';
-        toggle.textContent = testMode ? 'Quitter le test' : 'Mode test';
-        toggle.disabled = saving;
-        toggle.setAttribute('aria-pressed', String(testMode));
-        toggle.addEventListener('click', toggleTest);
-        actions.append(button, toggle);
-        card.append(actions);
-        if (testMode) {
-          const label = document.createElement('label');
-          label.className = 'challenge-test-controls';
-          label.textContent = 'Jour à simuler ';
-          const input = document.createElement('input');
-          input.type = 'number';
-          input.min = '1'; input.max = '30'; input.step = '1'; input.value = String(testDay);
-          input.id = 'challengeTestDay'; input.disabled = saving;
-          input.addEventListener('change', () => {
-            testDay = Math.max(1, Math.min(30, Math.round(Number(input.value) || 1)));
-            prepareTest(); render();
-          });
-          label.append(input, document.createTextNode(' / 30'));
-          card.append(label);
-        }
+        button.addEventListener('click', validate);
+        card.append(button);
       } else {
         const note = document.createElement('p');
         note.className = 'challenge-peer-status';
@@ -217,46 +191,6 @@ window.ReadingChallenge = (() => {
     });
   }
 
-  function prepareTest() {
-    const start = dateAt(state.today, 1 - testDay);
-    testState = {
-      starts_on: start, today: state.today,
-      participants: USERS.map(username => ({ username,
-        days: Array.from({ length: testDay - 1 }, (_, i) => dateAt(start, i))
-      }))
-    };
-  }
-
-  function toggleTest() {
-    if (saving || !state) return;
-    generation++;
-    loading = false;
-    testMode = !testMode;
-    if (testMode) prepareTest();
-    else testState = null;
-    render();
-    status(testMode ? 'Simulation uniquement : choisis un jour puis joue l’animation.' : 'Retour aux vraies validations.');
-    if (!testMode) refresh();
-  }
-
-  async function simulate() {
-    if (!testMode || saving || !active) return;
-    const version = ++generation;
-    loading = false;
-    saving = true;
-    prepareTest();
-    testState.participants.find(p => p.username === user.username).days.push(testState.today);
-    render();
-    status(`Simulation du jour ${testDay}… Aucune validation enregistrée.`);
-    try { await celebrate(version); }
-    finally {
-      if (version === generation) {
-        saving = false; render();
-        status('Test terminé · Tu peux rejouer ou changer de jour. Aucune donnée enregistrée.');
-      }
-    }
-  }
-
   async function request(validateDay) {
     const { data, error } = await client.rpc('reading_challenge_state', {
       p_username: user.username, p_code: code, p_validate: validateDay
@@ -266,12 +200,12 @@ window.ReadingChallenge = (() => {
   }
 
   async function refresh() {
-    if (!active || !allowed() || loading || saving || testMode) return;
+    if (!active || !allowed() || loading || saving) return;
     const version = generation;
     loading = true;
     try {
       const data = await request(false);
-      if (version !== generation || !active || testMode) return;
+      if (version !== generation || !active) return;
       state = data;
       render();
       status('À jour · Une validation par jour, jusqu’à minuit UTC.');
@@ -344,8 +278,6 @@ window.ReadingChallenge = (() => {
     active = false;
     generation++;
     loading = saving = false;
-    testMode = false;
-    testState = null;
     if (interval) clearInterval(interval);
     interval = null;
     if (channel) client.removeChannel(channel).catch(() => {});
