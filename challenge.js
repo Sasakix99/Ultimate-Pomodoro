@@ -22,39 +22,6 @@ window.ReadingChallenge = (() => {
     });
   }
 
-  function plantMarkup(count) {
-    const n = Math.max(0, Math.min(30, count));
-    let drawing;
-    if (n === 0) {
-      drawing = '<ellipse cx="80" cy="136" rx="7" ry="4.5" fill="#cfc3a2" transform="rotate(-22 80 136)"/><path d="m76 135 7 1" stroke="#7c7159" fill="none"/>';
-    } else if (n < 9) {
-      const top = 128 - n * 7;
-      drawing = `<path d="M80 139Q75 ${top + 20} 80 ${top}" fill="none" stroke="#a9c8ac" stroke-width="${1.8 + n / 6}" stroke-linecap="round"/>`;
-      for (let i = 0; i < Math.min(6, n + 1); i++) {
-        const side = i % 2 ? 1 : -1;
-        const y = top + 8 + Math.floor(i / 2) * 15;
-        const reach = 10 + n * 1.2 - Math.floor(i / 2) * 2;
-        drawing += `<path d="M80 ${y + 6}Q${80 + side * reach * 1.4} ${y + 5} ${80 + side * reach} ${y - 11}Q${80 + side * 2} ${y - 10} 80 ${y + 6}" fill="${i % 2 ? '#91b99a' : '#c1d9bf'}"/>`;
-      }
-      drawing += '<ellipse cx="80" cy="139" rx="5" ry="2" fill="#b7ab8d"/>';
-    } else {
-      const growth = (n - 9) / 21;
-      const cy = 77 - growth * 23;
-      const r = 17 + growth * 14;
-      const trunk = 3 + growth * 4;
-      drawing = `<path d="M${80 - trunk} 139Q79 110 ${78 - trunk / 2} ${cy}h${trunk}Q81 110 ${80 + trunk} 139Z" fill="#adab99"/>`;
-      const tufts = [[-1.05,.25,.8], [1.05,.18,.84], [-.65,-.6,.88], [.65,-.62,.92], [0,-1.03,.86], [0,.28,1.05], [0,-.3,1.1]];
-      tufts.forEach(([x, y, scale], i) => {
-        drawing += `<circle cx="${80 + x * r}" cy="${cy + y * r}" r="${r * scale}" fill="${['#658971','#83a48b','#9ebda0','#adc9ad','#c5dbc1','#89aa90','#b4cdb0'][i]}"/>`;
-      });
-      drawing += `<path d="M80 116V${cy + 1}M80 ${cy + 30}l${-r * .7} ${-r * .8}M80 ${cy + 18}l${r * .7} ${-r * .75}" stroke="#b9b8a3" stroke-width="${2 + growth}" fill="none" stroke-linecap="round"/>`;
-    }
-    return `<svg class="challenge-plant-svg" viewBox="0 0 160 160" aria-hidden="true"><ellipse cx="80" cy="143" rx="40" ry="3" fill="#ffffff08"/><path d="M46 140h68" stroke="#ffffff30" stroke-linecap="round"/><g class="plant-living">${drawing}</g></svg>`;
-  }
-
-  const plantStage = n => n === 0 ? 'Une graine, un début.' : n < 3 ? 'La graine germe.' :
-    n < 6 ? 'Une jeune pousse.' : n < 9 ? 'La plante prend racine.' : n < 15 ? 'Un petit arbuste.' :
-      n < 23 ? 'L’arbre grandit.' : n < 30 ? 'Des racines solides.' : 'Une habitude devenue arbre.';
   const allowed = () => user && USERS.includes(user.username);
   const dateAt = (iso, offset) => {
     const date = new Date(iso + 'T00:00:00Z');
@@ -168,22 +135,7 @@ window.ReadingChallenge = (() => {
           (finished ? 'Challenge terminé' : 'Lecture du jour en attente');
         card.append(note);
       }
-      const plant = document.createElement('figure');
-      plant.className = 'challenge-plant';
-      plant.setAttribute('aria-label', `${username} : ${stats.total} jours validés. ${plantStage(stats.total)}`);
-      const visual = document.createElement('div');
-      visual.className = 'challenge-plant-visual';
-      visual.innerHTML = plantMarkup(stats.total);
-      const caption = document.createElement('figcaption');
-      const plantTitle = document.createElement('span');
-      plantTitle.className = 'challenge-plant-title';
-      plantTitle.textContent = plantStage(stats.total);
-      const plantDays = document.createElement('span');
-      plantDays.className = 'challenge-plant-days';
-      plantDays.textContent = `${stats.total} / 30 jours de lecture`;
-      caption.append(plantTitle, plantDays);
-      plant.append(visual, caption);
-      card.append(plant);
+      card.append(window.ChallengeAvatars.create(username, stats.total));
       cards.append(card);
     });
   }
@@ -203,9 +155,26 @@ window.ReadingChallenge = (() => {
     try {
       const data = await request(false);
       if (version !== generation || !active) return;
+      const previous = state;
+      const signature = value => JSON.stringify([value.starts_on, value.today, value.participants]);
+      const changed = !previous || signature(previous) !== signature(data);
       state = data;
-      render();
-      status('À jour · Une validation par jour, jusqu’à minuit UTC.');
+      if (changed || !el('challengeCards').children.length) {
+        render();
+        if (previous) {
+          const count = (value, username) => {
+            const participant = value.participants.find(p => p.username === username);
+            return summarize(participant ? participant.days : [], value.starts_on || value.today, value.today).total;
+          };
+          await Promise.all(USERS.map(async username => {
+            const from = count(previous, username), to = count(data, username);
+            const figure = document.querySelector('.avatar-for-' + username);
+            if (figure && to > from) await window.ChallengeAvatars.evolve(figure, username, from, to,
+              () => version === generation && active);
+          }));
+        }
+      }
+      if (version === generation && active) status('À jour · Une validation par jour, jusqu’à minuit UTC.');
     } catch (error) {
       if (version === generation && active) status('Synchronisation impossible. Nouvelle tentative automatique…');
     } finally { if (version === generation) loading = false; }
@@ -237,8 +206,12 @@ window.ReadingChallenge = (() => {
     const card = document.querySelector('.challenge-card-mine');
     if (!card || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
     const cells = [...card.querySelectorAll('.challenge-cell.done')];
-    const plant = card.querySelector('.challenge-plant-visual');
-    if (plant) plant.innerHTML = plantMarkup(Math.max(0, cells.length - 1));
+    const avatar = card.querySelector('.challenge-avatar');
+    const previousLevel = Math.max(0, cells.length - 1);
+    if (avatar) {
+      window.ChallengeAvatars.populate(avatar, user.username, previousLevel);
+      avatar.classList.add('is-charging');
+    }
     card.classList.add('celebrating');
     // Replay only successful days: missed and future squares never light up.
     for (const cell of cells) {
@@ -249,7 +222,8 @@ window.ReadingChallenge = (() => {
     }
     if (version !== generation || !active) return;
     card.classList.remove('celebrating');
-    if (plant) { plant.innerHTML = plantMarkup(cells.length); plant.classList.add('plant-growing'); }
+    const evolution = avatar ? window.ChallengeAvatars.evolve(avatar, user.username, previousLevel, cells.length,
+      () => version === generation && active) : Promise.resolve();
     const today = card.querySelector('.challenge-cell.current-day.done');
     if (today) today.classList.add('day-arrival');
     const overlay = el('challengeCelebration');
@@ -267,7 +241,7 @@ window.ReadingChallenge = (() => {
       piece.style.animationDelay = `${Math.random() * .15}s`;
       overlay.append(piece);
     }
-    await new Promise(resolve => setTimeout(resolve, 1900));
+    await Promise.all([evolution, new Promise(resolve => setTimeout(resolve, 1900))]);
     if (version === generation) overlay.replaceChildren();
   }
 

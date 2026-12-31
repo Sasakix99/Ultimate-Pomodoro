@@ -8,14 +8,25 @@ Le bouton « Valider » est réservé au compte connecté.
 Les cases validées reprennent exactement le vert `#22C55E` de l’anneau du
 Pomodoro, avec une coche blanche. L’application ne possède pas de mode test.
 
-Chaque carte possède une plante centrée sous les actions. Elle évolue à chaque
-jour réellement validé : graine, germination, pousse, arbuste puis arbre.
-Sa croissance dépend des jours réussis, et non du nombre de jours écoulés.
-Lors d’une validation, les cases réussies se rallument dans l’ordre ; à l’arrivée
-sur la case du jour, les confettis partent et la plante grandit. Seule la case
-du jour conserve ses flammes. Le livre possède la même animation de feu SVG,
-avec plusieurs couches de flamme et des braises ; aucun emoji de feu n’est utilisé.
-Les animations respectent la préférence système de réduction des mouvements.
+Chaque carte possède un mage en lévitation continue, à la place de la plante.
+Le niveau 0 est l’apparence initiale ; chaque journée validée fait progresser
+exactement d’un niveau, jusqu’à 30. Les journées manquées ne font pas avancer
+l’avatar. Chaque compte a 31 illustrations distinctes : tenue et musculature
+évoluent à chaque étape. AB est un mage noir dont les coiffures passent de
+l’afro aux twists, aux tresses puis aux locks ; Moaad conserve le visage du
+modèle de jeu vidéo retenu. Chaque mage a son grimoire flottant.
+
+L’aura, les particules et la lévitation sont animées en CSS en continu.
+À la validation, la heatmap se rallume, l’énergie se concentre, puis l’apparence
+suivante arrive dans un éclat d’énergie avec les confettis. Les mises à jour du
+même état ne reconstruisent pas les personnages et ne relancent donc pas leur
+lévitation. Une validation reçue de l’autre compte déclenche aussi sa transition.
+Les animations respectent la réduction des mouvements du système.
+
+Les six planches PNG RGBA sont dans `assets/challenge/` (grilles 4 × 3).
+`challenge-avatars.js` décrit les 31 niveaux et choisit la case correspondante.
+Les illustrations sont originales, créées avec l’outil intégré Imagegen ; les
+prompts complets sont conservés dans `assets/challenge/prompts.json`.
 
 Les cartes sont synchronisées par un signal Supabase Realtime sans données
 personnelles. Chaque signal déclenche une lecture authentifiée. Une relecture
@@ -56,7 +67,7 @@ Voir [la documentation Supabase sur RLS](https://supabase.com/docs/guides/databa
 Exécuter `node --test tests/challenge.test.cjs` et `node --check challenge.js`.
 Les tests couvrent les restrictions de comptes, les deux heatmaps, le streak,
 l’unicité de validation dans l’interface, la réception d’un rafraîchissement
-et l’évolution de la plante au premier et au trentième jour validé.
+et les 62 états, les limites des planches, la continuité de la lévitation et les niveaux 1 et 30.
 
 Des vérifications transactionnelles en base ont également contrôlé les droits,
 le refus d’un mauvais mot de passe, le démarrage commun, l’unicité quotidienne,

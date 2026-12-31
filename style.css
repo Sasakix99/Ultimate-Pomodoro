@@ -50,15 +50,35 @@
 .challenge-legend { display:flex; flex-wrap:wrap; gap:16px; margin-top:20px; font-size:11px; color:#bdbdbd; }
 .challenge-key { display:inline-block; width:10px; height:10px; border-radius:2px; margin-right:4px; }
 .challenge-status { margin:16px 0 0; min-height:18px; font-size:11px; color:#bdbdbd; }
-.challenge-plant { margin:12px auto 0; text-align:center; width:100%; }
-.challenge-plant-visual { width:130px; height:130px; margin:auto; }
-.challenge-plant-svg { display:block; width:100%; height:100%; overflow:visible; }
-.plant-living { transform-origin:80px 140px; animation:challenge-plant-sway 4.8s ease-in-out infinite alternate; }
-.plant-growing .challenge-plant-svg { transform-origin:50% 88%; animation:challenge-plant-grow 1.1s cubic-bezier(.2,.8,.2,1) both; }
-.challenge-plant-title { display:block; color:#e0e0e0; font-size:12px; margin-top:2px; }
-.challenge-plant-days { display:block; color:#888; font-size:10px; margin-top:5px; }
-@keyframes challenge-plant-sway { from { transform:rotate(-1.5deg); } to { transform:rotate(1.5deg); } }
-@keyframes challenge-plant-grow { 0% { transform:scale(.75); opacity:.5; filter:brightness(1.6); } 65% { transform:scale(1.06); opacity:1; } 100% { transform:scale(1); filter:brightness(1); } }
+.challenge-avatar { margin:8px 0 0; text-align:center; }
+.avatar-scene { --energy:.1; position:relative; isolation:isolate; width:min(100%,300px); aspect-ratio:9/8; margin:auto; overflow:visible; }
+.avatar-levitation { position:absolute; inset:0; z-index:2; animation:mage-levitate 4.6s ease-in-out infinite; will-change:transform; }
+.avatar-art { position:absolute; inset:0; background-size:400% 300%; background-repeat:no-repeat; }
+.avatar-halo { position:absolute; inset:4% 5% 2%; z-index:0; background:radial-gradient(ellipse at 50% 52%,#22c55e44,transparent 66%); opacity:calc(.35 + var(--energy) * .6); animation:mage-halo-breathe 3s ease-in-out infinite alternate; }
+.avatar-orbit { position:absolute; left:50%; top:47%; width:78%; height:83%; border-radius:50%; pointer-events:none; opacity:calc(.18 + var(--energy) * .55); filter:drop-shadow(0 0 5px #22c55e99); }
+.avatar-orbit::before { content:''; position:absolute; inset:0; border-radius:50%; background:conic-gradient(transparent 8%,#22c55e00 26%,#22c55ecc 42%,#deffe6 46%,transparent 51%,transparent 66%,#6fffab 86%,transparent 92%); -webkit-mask:radial-gradient(ellipse,transparent 63%,#000 65%,#000 69%,transparent 71%); mask:radial-gradient(ellipse,transparent 63%,#000 65%,#000 69%,transparent 71%); animation:mage-orbit-spin 7s linear infinite; }
+.orbit-back { z-index:1; transform:translate(-50%,-50%) rotate(-24deg) rotateY(44deg); }
+.orbit-front { z-index:3; transform:translate(-50%,-50%) rotate(28deg) rotateY(-49deg); opacity:calc(.12 + var(--energy) * .45); }
+.orbit-front::before { animation-duration:9s; animation-direction:reverse; }
+.avatar-ground { position:absolute; bottom:1%; left:31%; width:38%; height:5%; z-index:0; background:radial-gradient(ellipse,#0009 12%,#22c55e20 45%,transparent 72%); animation:mage-shadow 4.6s ease-in-out infinite; }
+.avatar-particles { position:absolute; inset:0; pointer-events:none; z-index:4; }
+.avatar-spark { position:absolute; left:var(--x); bottom:8%; width:2px; height:3px; border-radius:50%; background:#bdffd8; box-shadow:0 0 5px #22c55e; opacity:0; animation:mage-spark-rise 3.6s linear infinite; animation-delay:calc(var(--i) * -.38s); }
+.avatar-charge-flash { position:absolute; inset:0; border-radius:50%; opacity:0; background:radial-gradient(ellipse,#f1fff8dd,#4cff9822 38%,transparent 68%); z-index:5; pointer-events:none; }
+.avatar-rank { display:block; font-size:12px; color:#eee; margin-top:3px; }
+.avatar-detail { display:block; font-size:10px; color:#aaa; margin-top:5px; }
+.is-charging .avatar-halo { animation:mage-energy-charge .75s ease-out both; }
+.is-charging .avatar-orbit::before { animation-duration:1s; }
+.is-charging .avatar-spark { animation-duration:.65s; }
+.is-transforming .avatar-charge-flash { animation:mage-energy-burst 1.2s ease-out both; }
+.is-transforming .avatar-art { animation:mage-transformation 1.2s ease-out both; }
+@keyframes mage-levitate { 0%,100% { transform:translateY(-4px); } 50% { transform:translateY(-15px); } }
+@keyframes mage-shadow { 0%,100% { transform:scale(1); opacity:.7; } 50% { transform:scale(.75); opacity:.35; } }
+@keyframes mage-halo-breathe { from { transform:scale(.88); } to { transform:scale(1.08); } }
+@keyframes mage-orbit-spin { to { transform:rotate(360deg); } }
+@keyframes mage-spark-rise { 0% { transform:translate(0,0) scale(.4); opacity:0; } 20% { opacity:calc(.2 + var(--energy) * .7); } 85% { opacity:.5; } 100% { transform:translate(var(--drift),-180px) scale(0); opacity:0; } }
+@keyframes mage-energy-charge { 0% { transform:scale(1); opacity:.4; } 75% { transform:scale(.6); opacity:1; filter:brightness(2); } 100% { transform:scale(1.2); opacity:1; filter:brightness(2); } }
+@keyframes mage-energy-burst { 0% { transform:scale(.5); opacity:0; } 18% { opacity:1; } 70% { transform:scale(1.5); opacity:.35; } 100% { transform:scale(1.8); opacity:0; } }
+@keyframes mage-transformation { 0% { opacity:.3; filter:brightness(4) blur(4px); transform:scale(.9); } 45% { opacity:1; filter:brightness(1.8) blur(0); transform:scale(1.04); } 100% { opacity:1; filter:brightness(1); transform:scale(1); } }
 .challenge-celebration { position:absolute; inset:0; overflow:hidden; pointer-events:none; z-index:5; border-radius:12px; }
 .challenge-cell.done.current-day, .challenge-cell.replay-fire {
   background:#22C55E; color:#fff; z-index:2;
@@ -103,7 +123,9 @@
 }
 @media(prefers-reduced-motion:reduce) {
   .challenge-book, .challenge-cell, .challenge-confetti,
-  .challenge-fire-svg *, .challenge-plant-svg, .plant-living { animation:none !important; }
+  .challenge-fire-svg *, .avatar-levitation, .avatar-ground, .avatar-halo,
+  .avatar-orbit::before, .avatar-spark, .avatar-art { animation:none !important; }
+  .avatar-charge-flash { display:none !important; }
 }
 
 /* Fond + reset */

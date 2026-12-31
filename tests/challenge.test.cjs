@@ -62,12 +62,13 @@ function harness(username = 'ab', overrides = {}) {
   };
   const context = vm.createContext({ window, document, console, Date, Set, Math,
     setInterval: () => 1, clearInterval() {}, setTimeout });
+  vm.runInContext(fs.readFileSync(require.resolve('../challenge-avatars.js'), 'utf8'), context);
   vm.runInContext(fs.readFileSync(require.resolve('../challenge.js'), 'utf8'), context);
   const api = window.ReadingChallenge;
   api.connect(client, { id: username, username }, 'test-password');
   api.open();
   const settle = () => new Promise(resolve => setImmediate(resolve));
-  return { api, root, byId, calls, settle, server, signal: () => refreshSignal?.() };
+  return { api, avatars: window.ChallengeAvatars, root, byId, calls, settle, server, signal: () => refreshSignal?.() };
 }
 
 test('only the two participants can open the challenge', async () => {
@@ -100,7 +101,7 @@ test('validation only writes for the signed-in user and cannot be repeated', asy
   assert.equal(h.server.participants[1].days.length, 1);
 });
 
-test('plant grows on the first and thirtieth validation and no test controls are exposed', async () => {
+test('avatar evolves on the first and thirtieth validation and no test controls are exposed', async () => {
   for (const day of [1, 30]) {
     const today = '2027-01-29';
     const start = new Date(today + 'T00:00:00Z'); start.setUTCDate(start.getUTCDate() - day + 1);
@@ -110,16 +111,53 @@ test('plant grows on the first and thirtieth validation and no test controls are
     const h = harness('ab', { starts_on: day === 1 ? null : start.toISOString().slice(0, 10), today,
       participants: [{ username: 'ab', days }, { username: 'moaad', days: [] }] });
     await h.settle();
-    const before = h.root.querySelector('.challenge-card-mine').querySelector('.challenge-plant-visual').innerHTML;
+    const before = h.root.querySelector('.challenge-card-mine').querySelector('.challenge-avatar')['data-level'];
     await h.byId('btnValidateReading').click();
     const card = h.root.querySelector('.challenge-card-mine');
     assert.equal(card.querySelectorAll('.challenge-cell.done').length, day);
     assert.equal(card.querySelector('.challenge-streak').textContent, `Streak : ${day} jour${day > 1 ? 's' : ''}`);
-    assert.match(card.querySelector('.challenge-plant-visual').innerHTML, /challenge-plant-svg/);
-    assert.notEqual(card.querySelector('.challenge-plant-visual').innerHTML, before);
+    assert.equal(card.querySelector('.challenge-avatar')['data-level'], String(day));
+    assert.notEqual(card.querySelector('.challenge-avatar')['data-level'], before);
     assert.equal(h.byId('btnValidateReading').disabled, true);
     assert.equal(h.byId('btnChallengeTest'), undefined);
   }
+});
+
+test('both mages have 31 distinct frames, outfits and increasing energy levels', async () => {
+  const h = harness(); await h.settle();
+  for (const username of ['ab', 'moaad']) {
+    const stages = Array.from({ length: 31 }, (_, i) => h.avatars.describe(username, i));
+    assert.equal(new Set(stages.map(s => `${s.image}|${s.column}|${s.row}`)).size, 31);
+    assert.equal(new Set(stages.map(s => s.outfit)).size, 31);
+    for (let i = 0; i < stages.length; i++) {
+      assert.equal(stages[i].level, i);
+      assert.ok(stages[i].column >= 0 && stages[i].column < 4);
+      assert.ok(stages[i].row >= 0 && stages[i].row < 3);
+      assert.ok(fs.existsSync(require('node:path').join(__dirname, '..', stages[i].image.split('?')[0])));
+      if (i) assert.ok(stages[i].energy > stages[i - 1].energy);
+    }
+  }
+  assert.match(h.avatars.describe('ab', 0).hair, /afro/i);
+  assert.match(h.avatars.describe('ab', 30).hair, /locks/i);
+  assert.equal(new Set(Array.from({ length: 31 }, (_, i) => h.avatars.describe('ab', i).hair)).size, 31);
+  assert.equal(h.avatars.describe('ab', -10).level, 0);
+  assert.equal(h.avatars.describe('ab', 100).level, 30);
+  assert.throws(() => h.avatars.describe('other', 0), /Unknown challenge participant/);
+});
+
+test('atlas boundaries use valid occupied cells', async () => {
+  const h = harness(); await h.settle();
+  for (const [level, suffix, frame] of [[0,'00-10',0],[10,'00-10',10],[11,'11-20',0],[20,'11-20',9],[21,'21-30',0],[30,'21-30',9]]) {
+    const d = h.avatars.describe('ab', level);
+    assert.ok(d.image.includes(suffix)); assert.equal(d.frame, frame);
+  }
+});
+
+test('unchanged realtime refresh preserves the continuously levitating DOM', async () => {
+  const h = harness(); await h.settle();
+  const firstCard = h.byId('challengeCards').children[0];
+  h.signal(); await h.settle();
+  assert.equal(h.byId('challengeCards').children[0], firstCard);
 });
 
 test('peer refresh and account switches do not expose a second validation button', async () => {
