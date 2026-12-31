@@ -94,9 +94,6 @@ window.ReadingChallenge = (() => {
     const start = view.starts_on || view.today;
     const end = dateAt(start, 29);
     const finished = view.today > end;
-    el('challengePeriod').textContent = state.starts_on
-      ? `${formatDate(start)} – ${formatDate(end)} · 30 jours · UTC`
-      : '30 jours ensemble · Le premier « Valider » lance le défi pour vous deux.';
     const cards = el('challengeCards');
     cards.replaceChildren();
     USERS.forEach(username => {
@@ -160,8 +157,8 @@ window.ReadingChallenge = (() => {
         button.className = 'challenge-validate';
         button.id = 'btnValidateReading';
         button.disabled = saving || done.has(state.today) || finished || !participant;
-        button.textContent = saving ? 'Enregistrement…' : done.has(state.today)
-          ? '✓ Lecture validée aujourd’hui' : finished ? 'Challenge terminé' : 'Valider ma lecture du jour';
+        button.textContent = 'Valider';
+        button.setAttribute('aria-busy', String(saving));
         button.addEventListener('click', validate);
         card.append(button);
       } else {

@@ -4,12 +4,17 @@
 [hidden] { display:none !important; }
 .top-panel.challenge-panel {
   width:min(920px, calc(100vw - 40px));
-  max-height:calc(100dvh - 70px);
+  max-height:calc(100dvh - 40px);
   overflow:auto;
   background:#191919;
   color:#fff;
   box-shadow:0 24px 80px #0009;
-  position:relative;
+  position:fixed;
+  top:50%;
+  left:50%;
+  transform:translate(-50%, -50%);
+  margin:0;
+  z-index:100;
 }
 .challenge-panel .top-panel-inner { padding:24px; }
 .challenge-heading { display:flex; align-items:center; justify-content:space-between; gap:12px; }

@@ -26,7 +26,7 @@ function harness(username = 'ab', overrides = {}) {
   const matches = (node, selector) => selector.split('.').filter(Boolean)
     .every(name => node.className.split(' ').includes(name));
   const root = new Element();
-  for (const id of ['tabChallenge', 'panelChallenge', 'challengeCards', 'challengePeriod', 'challengeStatus', 'challengeCelebration']) {
+  for (const id of ['tabChallenge', 'panelChallenge', 'challengeCards', 'challengeStatus', 'challengeCelebration']) {
     const node = new Element(); node.id = id; root.append(node);
   }
   const byId = id => all(root).find(n => n.id === id);

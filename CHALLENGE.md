@@ -4,7 +4,7 @@ L’onglet est réservé aux comptes existants `ab` et `moaad`. La première
 validation démarre une période commune de 30 jours. Les jours sont calculés
 côté serveur en UTC. Une validation est définitive et unique par compte et jour.
 
-Le bouton « Valider ma lecture du jour » est réservé au compte connecté.
+Le bouton « Valider » est réservé au compte connecté.
 Les cases validées reprennent exactement le vert `#22C55E` de l’anneau du
 Pomodoro, avec une coche blanche. L’application ne possède pas de mode test.
 
