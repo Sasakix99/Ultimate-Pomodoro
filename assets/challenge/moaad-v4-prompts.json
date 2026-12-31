@@ -1,0 +1,19 @@
+{
+  "tool": "OpenAI built-in Imagegen",
+  "revision": "Buzz cuts, never bald; hairstyle variation through level 10 only; longer curls thereafter",
+  "images": [
+    {
+      "file": "moaad-00-10-v4.png",
+      "prompt": "Edit ONLY scalp hair in this exact 1536x1024 4-column 3-row sprite atlas. Preserve same 11 occupied cells, remaining transparent cells, identical positions, full-body framing, poses, costumes, physiques, beards, faces, lighting and floating grimoires. Genuine transparent alpha. CRITICAL: NO BALD HEADS, NO SHAVED SKIN SCALPS IN ANY CELL. For levels 0 through 10, preserve the existing varied short and curly styles EXCEPT replace every bald or nearly bald head with a dense dark black/brown BUZZ CUT: clearly visible even dark hair covering the entire top and sides of the head, about 5-10 mm long, visible texture, NOT skin colored, NOT bald, NOT a skin shave. Allow variations of buzz cuts, crew cuts, short curls and textured short hair across these first ten levels. Do not change any beard or anything below the neck. Preserve original face identity, expressions, camera angle, all the magical pose variations and outfits. No text, labels, UI, opaque background or grid lines."
+    },
+    {
+      "file": "moaad-11-20-v4.png",
+      "prompt": "Edit ONLY scalp hair in this exact 1536x1024 4-column 3-row sprite atlas. Preserve same 10 occupied cells, remaining transparent cells, identical positions, full-body framing, poses, costumes, physiques, beards, faces, lighting and floating grimoires. Genuine transparent alpha. CRITICAL: NO BALD HEADS, NO SHAVED SKIN SCALPS IN ANY CELL. For ALL ten characters in this sheet, hair MUST be MEDIUM-LONG TO SHOULDER-LENGTH. Replace EVERY bald head, buzz cut, short crop, fade and short curly top. Every character has the SAME dark brown loose CURLY/WAVY hairstyle, at least CHIN LENGTH and covering the ears and sides, with later stages reaching the SHOULDERS. No hair shorter than chin length anywhere. No undercuts, no buzz cuts, no baldness, no short sides. Keep the curly hairstyle consistent across these later levels, only subtly fuller/longer; curls may frame the face and fall alongside cheeks. Hair must not extend below shoulders. Do not change any beard or anything below the neck. Preserve original face identity, expressions, camera angle, all the magical pose variations and outfits. No text, labels, UI, opaque background or grid lines."
+    },
+    {
+      "file": "moaad-21-30-v4.png",
+      "prompt": "Edit ONLY scalp hair in this exact 1536x1024 4-column 3-row sprite atlas. Preserve same 10 occupied cells, remaining transparent cells, identical positions, full-body framing, poses, costumes, physiques, beards, faces, lighting and floating grimoires. Genuine transparent alpha. CRITICAL: NO BALD HEADS, NO SHAVED SKIN SCALPS IN ANY CELL. For ALL ten characters in this sheet, hair MUST be MEDIUM-LONG TO SHOULDER-LENGTH. Replace EVERY bald head, buzz cut, short crop, fade and short curly top. Every character has the SAME dark brown loose CURLY/WAVY hairstyle, at least CHIN LENGTH and covering the ears and sides, with later stages reaching the SHOULDERS. No hair shorter than chin length anywhere. No undercuts, no buzz cuts, no baldness, no short sides. Keep the curly hairstyle consistent across these later levels, only subtly fuller/longer; curls may frame the face and fall alongside cheeks. Hair must not extend below shoulders. Do not change any beard or anything below the neck. Preserve original face identity, expressions, camera angle, all the magical pose variations and outfits. No text, labels, UI, opaque background or grid lines."
+    }
+  ]
+}
+

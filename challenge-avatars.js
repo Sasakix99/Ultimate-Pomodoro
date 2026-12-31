@@ -176,7 +176,7 @@ window.ChallengeAvatars = (() => {
       username, level, name: STAGES[level].name,
       hair: username === 'ab' ? STAGES[level].hair : 'Coupes variées, barbe soignée',
       outfit: STAGES[level].outfit,
-      image: 'assets/challenge/' + username + '-' + sheet.suffix + (username === 'moaad' || sheet.min > 0 ? '-v3' : '') + '.png?v=' + ASSET_VERSION,
+      image: 'assets/challenge/' + username + '-' + sheet.suffix + (username === 'moaad' ? '-v4' : sheet.min > 0 ? '-v3' : '') + '.png?v=' + ASSET_VERSION,
       frame, column: frame % 4, row: Math.floor(frame / 4),
       energy: (level + 3) / 33
     };
