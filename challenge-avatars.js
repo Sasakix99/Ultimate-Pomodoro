@@ -176,7 +176,7 @@ window.ChallengeAvatars = (() => {
       username, level, name: STAGES[level].name,
       hair: username === 'ab' ? STAGES[level].hair : 'Cheveux bruns ébouriffés',
       outfit: STAGES[level].outfit,
-      image: 'assets/challenge/' + username + '-' + sheet.suffix + '.png?v=' + ASSET_VERSION,
+      image: 'assets/challenge/' + username + '-' + sheet.suffix + (sheet.min > 0 ? (username === 'ab' ? '-v3' : '-v2') : '') + '.png?v=' + ASSET_VERSION,
       frame, column: frame % 4, row: Math.floor(frame / 4),
       energy: (level + 3) / 33
     };
@@ -193,7 +193,7 @@ window.ChallengeAvatars = (() => {
     figure.replaceChildren();
     figure.setAttribute('data-username', username);
     figure.setAttribute('data-level', String(d.level));
-    figure.setAttribute('aria-label', username + ' : ' + d.level + ' lectures validées, ' + d.name + '. ' + d.hair);
+    figure.setAttribute('aria-label', username + ' : ' + d.level + ' lectures validées, ' + d.name);
     const scene = part('div', 'avatar-scene');
     scene.setAttribute('aria-hidden', 'true');
     scene.style.setProperty('--energy', String(d.energy));
@@ -218,7 +218,7 @@ window.ChallengeAvatars = (() => {
     const rank = part('span', 'avatar-rank');
     rank.textContent = d.name + ' · ' + d.level + ' / 30';
     const detail = part('span', 'avatar-detail');
-    detail.textContent = username === 'ab' ? d.hair : 'Grimoire des arcanes';
+    detail.textContent = 'Grimoire des arcanes';
     caption.append(rank, detail);
     figure.append(scene, caption);
     return d;

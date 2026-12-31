@@ -54,6 +54,7 @@
 .avatar-scene { --energy:.1; position:relative; isolation:isolate; width:min(100%,300px); aspect-ratio:9/8; margin:auto; overflow:visible; }
 .avatar-levitation { position:absolute; inset:0; z-index:2; animation:mage-levitate 4.6s ease-in-out infinite; will-change:transform; }
 .avatar-art { position:absolute; inset:0; background-size:400% 300%; background-repeat:no-repeat; }
+.avatar-for-moaad .avatar-art { scale:-1 1; }
 .avatar-halo { position:absolute; inset:4% 5% 2%; z-index:0; background:radial-gradient(ellipse at 50% 52%,#22c55e44,transparent 66%); opacity:calc(.35 + var(--energy) * .6); animation:mage-halo-breathe 3s ease-in-out infinite alternate; }
 .avatar-orbit { position:absolute; left:50%; top:47%; width:78%; height:83%; border-radius:50%; pointer-events:none; opacity:calc(.18 + var(--energy) * .55); filter:drop-shadow(0 0 5px #22c55e99); }
 .avatar-orbit::before { content:''; position:absolute; inset:0; border-radius:50%; background:conic-gradient(transparent 8%,#22c55e00 26%,#22c55ecc 42%,#deffe6 46%,transparent 51%,transparent 66%,#6fffab 86%,transparent 92%); -webkit-mask:radial-gradient(ellipse,transparent 63%,#000 65%,#000 69%,transparent 71%); mask:radial-gradient(ellipse,transparent 63%,#000 65%,#000 69%,transparent 71%); animation:mage-orbit-spin 7s linear infinite; }
