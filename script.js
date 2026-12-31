@@ -83,6 +83,9 @@ function showAuth(){
  * TOP PANELS TOGGLE
  ***********************/
 function closeTopPanels(){
+  window.ReadingChallenge.close();
+  $("#panelChallenge").hide();
+  $("#tabChallenge").removeClass("active");
   $("#panelAccount").hide();
   $("#panelSettingsTop").hide();
   $("#panelRanking").hide();
@@ -96,6 +99,17 @@ function closeTopPanels(){
 }
 
 function toggleTopPanel(which){
+  if(which === "challenge"){
+    if(!currentUser || !["ab", "moaad"].includes(currentUser.username)) return;
+    const isOpen = $("#panelChallenge").is(":visible");
+    closeTopPanels();
+    if(!isOpen){
+      $("#panelChallenge").show();
+      $("#tabChallenge").addClass("active");
+      window.ReadingChallenge.open();
+    }
+    return;
+  }
   const $acc = $("#panelAccount");
   const $set = $("#panelSettingsTop");
   const $rank = $("#panelRanking");
@@ -1905,6 +1919,8 @@ async function login(){
   }
 
   currentUser = { id: data.id, username: data.username };
+  window.ReadingChallenge.connect(db, currentUser, code);
+  $("#authCode").val("");
   localStorage.setItem("pomodoro_username", currentUser.username);
 
   showAfterLogin();
@@ -1940,6 +1956,7 @@ async function login(){
 }
 
 function logout(){
+  window.ReadingChallenge.disconnect();
   currentUser = null;
   stopTick();
   targetEndTime = null;
@@ -1986,6 +2003,8 @@ $(function(){
   $("#tabRanking").on("click", function(e){ e.preventDefault(); toggleTopPanel("ranking"); });
   $("#tabHistory").on("click", function(e){ e.preventDefault(); toggleTopPanel("history"); });
   $("#tabPerformance").on("click", function(e){ e.preventDefault(); toggleTopPanel("performance"); });
+  $("#tabChallenge").on("click", function(e){ e.preventDefault(); toggleTopPanel("challenge"); });
+  $("#btnCloseChallenge").on("click", closeTopPanels);
 
   $("#btnCloseStats").on("click", function(){ closeTopPanels(); });
 
@@ -2220,3 +2239,4 @@ $(function(){
   const savedUsername = localStorage.getItem("pomodoro_username");
   if(savedUsername) $("#authUsername").val(savedUsername);
 });
+

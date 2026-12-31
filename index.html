@@ -27,7 +27,28 @@
         <button id="tabRanking" class="tab-btn">🏆 Classement</button>
         <button id="tabHistory" class="tab-btn">Historique</button>
         <button id="tabPerformance" class="tab-btn">Stats</button>
+        <button id="tabChallenge" class="tab-btn" type="button" hidden><span class="challenge-book" aria-hidden="true">📖</span> Challenge</button>
       </div>
+
+      <section id="panelChallenge" class="top-panel challenge-panel" style="display:none;" aria-labelledby="challengeTitle">
+        <div class="top-panel-inner">
+          <div class="challenge-heading">
+            <h2 id="challengeTitle"><span class="challenge-book" aria-hidden="true">📖</span> Challenge</h2>
+            <button id="btnCloseChallenge" class="tab-btn" type="button" aria-label="Fermer le challenge">✕</button>
+          </div>
+          <p class="challenge-subtitle">Une lecture par jour, une habitude à deux.</p>
+          <p id="challengePeriod" class="muted"></p>
+          <div id="challengeCards" class="challenge-cards"></div>
+          <div class="challenge-legend" aria-label="Légende">
+            <span><i class="challenge-key done"></i> Validé</span>
+            <span><i class="challenge-key missed"></i> Manqué</span>
+            <span><i class="challenge-key today"></i> Aujourd’hui</span>
+            <span><i class="challenge-key future"></i> À venir</span>
+          </div>
+          <p id="challengeStatus" class="challenge-status" role="status" aria-live="polite"></p>
+          <div id="challengeCelebration" class="challenge-celebration" aria-hidden="true"></div>
+        </div>
+      </section>
 
       <!-- panneau Compte -->
       <div id="panelAccount" class="top-panel" style="display:none;">
@@ -459,6 +480,8 @@
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 
   <!-- Notre JS -->
+  <script src="challenge.js"></script>
   <script src="script.js"></script>
 </body>
 </html>
+

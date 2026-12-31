@@ -1,0 +1,142 @@
+const { test } = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const vm = require('node:vm');
+
+// Small DOM harness exercises the public module, with a fake RPC and no network.
+function harness(username = 'ab', overrides = {}) {
+  class Element {
+    constructor(tag = 'div') {
+      this.tag = tag; this.children = []; this.events = {}; this.className = '';
+      this.style = { setProperty() {} }; this.textContent = '';
+      this.classList = {
+        add: (...names) => { this.className += ' ' + names.join(' '); },
+        remove: (...names) => { this.className = this.className.split(' ').filter(x => !names.includes(x)).join(' '); }
+      };
+    }
+    append(...items) { this.children.push(...items); }
+    replaceChildren(...items) { this.children = items; }
+    setAttribute(name, value) { this[name] = value; }
+    addEventListener(name, fn) { this.events[name] = fn; }
+    click() { if (!this.disabled) return this.events.click?.(); }
+    querySelector(selector) { return all(this).find(n => matches(n, selector)); }
+    querySelectorAll(selector) { return all(this).filter(n => matches(n, selector)); }
+  }
+  const all = node => node.children.flatMap(n => [n, ...all(n)]);
+  const matches = (node, selector) => selector.split('.').filter(Boolean)
+    .every(name => node.className.split(' ').includes(name));
+  const root = new Element();
+  for (const id of ['tabChallenge', 'panelChallenge', 'challengeCards', 'challengePeriod', 'challengeStatus', 'challengeCelebration']) {
+    const node = new Element(); node.id = id; root.append(node);
+  }
+  const byId = id => all(root).find(n => n.id === id);
+  const document = {
+    getElementById: byId, createElement: tag => new Element(tag),
+    createTextNode: text => { const node = new Element(); node.textContent = text; return node; },
+    addEventListener() {}, querySelector: selector => root.querySelector(selector),
+    querySelectorAll: selector => root.querySelectorAll(selector), hidden: false
+  };
+  const window = { addEventListener() {}, matchMedia: () => ({ matches: true }) };
+  const calls = [];
+  let server = {
+    starts_on: '2026-12-24', today: '2026-12-31',
+    participants: [
+      { username: 'ab', days: ['2026-12-24', '2026-12-25', '2026-12-26', '2026-12-28', '2026-12-29', '2026-12-30'] },
+      { username: 'moaad', days: ['2026-12-31'] }
+    ], ...overrides
+  };
+  let refreshSignal;
+  const client = {
+    async rpc(name, args) {
+      calls.push({ name, ...args });
+      if (args.p_validate) {
+        const participant = server.participants.find(p => p.username === args.p_username);
+        server.new_validation = !participant.days.includes(server.today);
+        if (server.new_validation) participant.days.push(server.today);
+      } else server.new_validation = false;
+      return { data: structuredClone(server) };
+    },
+    channel() { return { on(event, options, fn) { refreshSignal = fn; return this; }, subscribe() { return this; } }; },
+    removeChannel: async () => {}
+  };
+  const context = vm.createContext({ window, document, console, Date, Set, Math,
+    setInterval: () => 1, clearInterval() {}, setTimeout });
+  vm.runInContext(fs.readFileSync(require.resolve('../challenge.js'), 'utf8'), context);
+  const api = window.ReadingChallenge;
+  api.connect(client, { id: username, username }, 'test-password');
+  api.open();
+  const settle = () => new Promise(resolve => setImmediate(resolve));
+  return { api, root, byId, calls, settle, server, signal: () => refreshSignal?.() };
+}
+
+test('only the two participants can open the challenge', async () => {
+  const h = harness('someone-else');
+  await h.settle();
+  assert.equal(h.byId('tabChallenge').hidden, true);
+  assert.equal(h.calls.length, 0);
+});
+
+test('two 30-day maps, missed days, and pending-day streak', async () => {
+  const h = harness(); await h.settle();
+  const cards = h.byId('challengeCards').children;
+  assert.equal(cards.length, 2);
+  assert.equal(cards[0].querySelectorAll('.challenge-cell').length, 30);
+  assert.equal(cards[1].querySelectorAll('.challenge-cell').length, 30);
+  assert.equal(cards[0].querySelectorAll('.missed').length, 1);
+  assert.equal(cards[0].querySelector('.challenge-streak').textContent, 'Streak : 3 jours');
+  assert.equal(h.root.querySelectorAll('.challenge-validate').length, 1);
+});
+
+test('validation only writes for the signed-in user and cannot be repeated', async () => {
+  const h = harness(); await h.settle();
+  await h.byId('btnValidateReading').click();
+  const writes = h.calls.filter(c => c.p_validate);
+  assert.equal(writes.length, 1);
+  assert.equal(writes[0].p_username, 'ab');
+  assert.equal(h.byId('btnValidateReading').disabled, true);
+  await h.byId('btnValidateReading').click();
+  assert.equal(h.calls.filter(c => c.p_validate).length, 1);
+  assert.equal(h.server.participants[1].days.length, 1);
+});
+
+test('test mode simulates days 1 and 30 without calling the backend', async () => {
+  const h = harness(); await h.settle();
+  await h.byId('btnChallengeTest').click();
+  const callsBefore = h.calls.length;
+  for (const day of [1, 30]) {
+    const input = h.byId('challengeTestDay'); input.value = String(day); input.events.change();
+    await h.byId('btnValidateReading').click();
+    const card = h.root.querySelector('.challenge-card-mine');
+    assert.equal(card.querySelectorAll('.challenge-cell.done').length, day);
+    assert.equal(card.querySelector('.challenge-streak').textContent, `Streak : ${day} jour${day > 1 ? 's' : ''}`);
+    assert.match(card.querySelector('.challenge-plant-visual').innerHTML, /challenge-plant-svg/);
+    assert.equal(h.byId('btnValidateReading').disabled, false);
+  }
+  assert.equal(h.calls.length, callsBefore);
+  assert.equal(h.server.participants[0].days.length, 6);
+  await h.byId('btnChallengeTest').click(); await h.settle();
+  assert.equal(h.root.querySelector('.challenge-card-mine').querySelectorAll('.challenge-cell.done').length, 6);
+});
+
+test('peer refresh and account switches do not expose a second validation button', async () => {
+  const h = harness('moaad'); await h.settle();
+  assert.equal(h.byId('btnValidateReading').disabled, true);
+  h.server.participants[0].days.push('2026-12-31');
+  h.signal(); await h.settle();
+  assert.equal(h.byId('challengeCards').children[0].querySelectorAll('.challenge-cell.done').length, 7);
+  h.api.disconnect();
+  assert.equal(h.byId('tabChallenge').hidden, true);
+  assert.equal(h.byId('challengeCards').children.length, 0);
+});
+
+test('future days and duplicate records do not inflate statistics', async () => {
+  const h = harness('ab', {
+    starts_on: '2026-12-31', today: '2026-12-31',
+    participants: [{ username: 'ab', days: ['2026-12-31', '2026-12-31', '2027-01-01'] }, { username: 'moaad', days: [] }]
+  });
+  await h.settle();
+  const card = h.root.querySelector('.challenge-card-mine');
+  assert.equal(card.querySelector('.challenge-counters').children[0].children[0].textContent, '1/30');
+  assert.equal(card.querySelector('.challenge-streak').textContent, 'Streak : 1 jour');
+});
+
