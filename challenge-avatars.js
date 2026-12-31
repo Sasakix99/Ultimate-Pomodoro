@@ -174,9 +174,9 @@ window.ChallengeAvatars = (() => {
     const frame = level - sheet.min;
     return {
       username, level, name: STAGES[level].name,
-      hair: username === 'ab' ? STAGES[level].hair : 'Cheveux bruns ébouriffés',
+      hair: username === 'ab' ? STAGES[level].hair : 'Coupes variées, barbe soignée',
       outfit: STAGES[level].outfit,
-      image: 'assets/challenge/' + username + '-' + sheet.suffix + (sheet.min > 0 ? (username === 'ab' ? '-v3' : '-v2') : '') + '.png?v=' + ASSET_VERSION,
+      image: 'assets/challenge/' + username + '-' + sheet.suffix + (username === 'moaad' || sheet.min > 0 ? '-v3' : '') + '.png?v=' + ASSET_VERSION,
       frame, column: frame % 4, row: Math.floor(frame / 4),
       energy: (level + 3) / 33
     };
